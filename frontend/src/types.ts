@@ -1,5 +1,3 @@
-// src/types.ts
-
 export interface Route {
   vehicle_id: number;
   addresses: string[];
@@ -18,4 +16,5 @@ export interface TaskStatusResponse {
   state: 'PENDING' | 'STARTED' | 'SUCCESS' | 'FAILURE';
   status?: string;
   result?: SolveResult;
+  error?: string; // ★ここを追加！
 }
