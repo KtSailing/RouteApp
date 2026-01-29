@@ -1,120 +1,51 @@
 // src/App.tsx
-import { useState, useCallback, useEffect } from 'react'; // useEffect追加
-import { APIProvider, Map, type MapMouseEvent } from '@vis.gl/react-google-maps';
-import { Sidebar } from './Sidebar';
-import { Directions } from './Directions';
-import { solveMtsp, pollForResult } from './api';
-import type { Route } from './types';
+import { BrowserRouter, Routes, Route, Link, useLocation } from 'react-router-dom';
+import { MapPage } from './MapPage';   // ← 元のAppの中身
+import { GraphPage } from './GraphPage'; // ← 新しく作ったページ
+import './App.css'; // ナビゲーション用のスタイルがあれば
 
-const API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
-const VEHICLE_COLORS = ["#FF0000", "#0000FF", "#008000", "#FFA500", "#800080", "#00CED1"];
-
-// 初期データの定義
-const INITIAL_ADDRESSES = [
-  "東京都庁",
-  "東京タワー",
-  "浅草寺",
-  "渋谷スカイ",
-  "東京ドーム"
-];
-
-function App() {
-  // 1. 初期化時にlocalStorageから読み込む
-  const [addresses, setAddresses] = useState<string[]>(() => {
-    const saved = localStorage.getItem('mtsp_addresses');
-    return saved ? JSON.parse(saved) : INITIAL_ADDRESSES;
+// ナビゲーションバー
+const NavBar = () => {
+  const location = useLocation();
+  const linkStyle = (path: string) => ({
+    padding: '10px 20px',
+    textDecoration: 'none',
+    color: location.pathname === path ? '#2563eb' : '#64748b',
+    fontWeight: location.pathname === path ? 'bold' : 'normal',
+    borderBottom: location.pathname === path ? '2px solid #2563eb' : 'none'
   });
 
-  const [vehicles, setVehicles] = useState<number>(2);
-  const [routes, setRoutes] = useState<Route[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [log, setLog] = useState<string>("準備完了");
-
-  // 2. addressesが変更されるたびにlocalStorageに保存
-  useEffect(() => {
-    localStorage.setItem('mtsp_addresses', JSON.stringify(addresses));
-  }, [addresses]);
-
-  const handleSolve = async () => {
-    // ... (変更なし) ...
-    if (addresses.length < 2) {
-      alert("住所を2つ以上入力してください");
-      return;
-    }
-
-    setIsLoading(true);
-    setRoutes([]);
-    setLog("リクエスト送信中...");
-
-    try {
-      const taskId = await solveMtsp(addresses, vehicles);
-      setLog(`計算タスク開始 (ID: ${taskId})\n処理中...`);
-      
-      const result = await pollForResult(taskId);
-      setLog("計算完了！");
-      setRoutes(result.routes);
-    } catch (e: any) {
-      setLog(`エラー: ${e.message}`);
-      console.error(e);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleMapClick = useCallback((e: MapMouseEvent) => {
-    // ... (変更なし) ...
-    if (!e.detail.latLng) return;
-    const { lat, lng } = e.detail.latLng;
-    
-    const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${lat},${lng}&key=${API_KEY}`;
-    
-    fetch(url)
-      .then(res => res.json())
-      .then(data => {
-        if (data.results && data.results[0]) {
-          const address = data.results[0].formatted_address.replace(/^日本、(〒\d{3}-\d{4}\s+)?/, "");
-          setAddresses(prev => [...prev, address]);
-          setLog(`追加: ${address}`);
-        }
-      })
-      .catch(err => console.error(err));
-  }, []);
-
   return (
-    <div style={{ display: 'flex', height: '100vh', width: '100vw' }}>
-      <APIProvider apiKey={API_KEY} libraries={['places']}>
-        <Sidebar
-          addresses={addresses}
-          setAddresses={setAddresses}
-          vehicles={vehicles}
-          setVehicles={setVehicles}
-          onSolve={handleSolve}
-          isLoading={isLoading}
-          statusLog={log}
-          resultRoutes={routes}
-          colors={VEHICLE_COLORS}
-        />
-        
-        <div style={{ flexGrow: 1 }}>
-          <Map
-            defaultCenter={{ lat: 35.6895, lng: 139.6917 }}
-            defaultZoom={11}
-            gestureHandling={'greedy'}
-            disableDefaultUI={false}
-            onClick={handleMapClick}
-            mapId="DEMO_MAP_ID"
-          >
-            {routes.map((route, index) => (
-              <Directions
-                key={`${route.vehicle_id}-${index}`}
-                routeData={route}
-                color={VEHICLE_COLORS[route.vehicle_id % VEHICLE_COLORS.length]}
-              />
-            ))}
-          </Map>
-        </div>
-      </APIProvider>
-    </div>
+    <nav style={{
+        height: '50px', 
+        background: 'white', 
+        borderBottom: '1px solid #e2e8f0', 
+        display: 'flex', 
+        alignItems: 'center', 
+        padding: '0 20px',
+        position: 'fixed',
+        top: 0, left: 0, right: 0,
+        zIndex: 1000
+    }}>
+      <div style={{ marginRight: '30px', fontWeight: 'bold', fontSize: '1.2rem' }}>MTSP App</div>
+      <Link to="/" style={linkStyle('/')}>地図モード</Link>
+      <Link to="/graph" style={linkStyle('/graph')}>グラフモード</Link>
+    </nav>
+  );
+};
+
+function App() {
+  return (
+    <BrowserRouter>
+      <NavBar />
+      {/* ナビバーの分だけ下げる */}
+      <div style={{ paddingTop: '50px', height: 'calc(100vh - 50px)' }}>
+        <Routes>
+          <Route path="/" element={<MapPage />} />
+          <Route path="/graph" element={<GraphPage />} />
+        </Routes>
+      </div>
+    </BrowserRouter>
   );
 }
 

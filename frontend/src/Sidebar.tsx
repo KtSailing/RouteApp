@@ -1,6 +1,6 @@
 import React from 'react';
 import { DragDropContext, Droppable, Draggable, type DropResult } from '@hello-pangea/dnd';
-import { type Route } from './types';
+import type { Route } from './types';
 import { PlaceAutocomplete } from './components/PlaceAutocomplete';
 import './Sidebar.css';
 
@@ -11,7 +11,7 @@ interface Props {
   setVehicles: (val: number) => void;
   onSolve: () => void;
   isLoading: boolean;
-  statusLog: string;
+  // statusLog は削除
   resultRoutes: Route[];
   colors: string[];
 }
@@ -23,7 +23,6 @@ export const Sidebar: React.FC<Props> = ({
   setVehicles,
   onSolve,
   isLoading,
-  statusLog,
   resultRoutes,
   colors,
 }) => {
@@ -53,108 +52,20 @@ export const Sidebar: React.FC<Props> = ({
 
   return (
     <div className="sidebar">
-      {/* 1. 固定ヘッダー */}
+      {/* 1. Header */}
       <div className="sidebar-header">
-        <h2>MTSP Optimizer</h2>
+        <h2>経路作成</h2>
         <button className="clear-btn" onClick={clearAll} disabled={addresses.length === 0}>
           クリア
         </button>
       </div>
       
-      {/* 2. スクロール可能なメインエリア */}
-      <div className="sidebar-content">
-        {/* 入力エリア */}
-        <div className="input-group">
-          <div className="section-title">新しい場所を追加</div>
-          <PlaceAutocomplete onPlaceSelect={handlePlaceSelect} />
+      {/* 2. Controls */}
+      <div className="sidebar-controls">
+        <div className="autocomplete-wrapper">
+            <PlaceAutocomplete onPlaceSelect={handlePlaceSelect} />
         </div>
 
-        {/* リストエリア */}
-        <div className="input-group">
-          <div className="section-title">
-            訪問先リスト <span style={{fontWeight:'normal'}}>({addresses.length})</span>
-          </div>
-          
-          <DragDropContext onDragEnd={onDragEnd}>
-            <Droppable droppableId="address-list">
-              {(provided) => (
-                <ul
-                  className="address-list"
-                  {...provided.droppableProps}
-                  ref={provided.innerRef}
-                >
-                  {addresses.length === 0 && (
-                     <div className="empty-state">
-                       地図をクリックするか、<br/>上の検索ボックスから追加してください
-                     </div>
-                  )}
-                  {addresses.map((addr, index) => (
-                    <Draggable key={`${addr}-${index}`} draggableId={`${addr}-${index}`} index={index}>
-                      {(provided, snapshot) => (
-                        <li
-                          ref={provided.innerRef}
-                          {...provided.draggableProps}
-                          {...provided.dragHandleProps}
-                          className={`address-item ${index === 0 ? "depot" : ""} ${snapshot.isDragging ? "dragging" : ""}`}
-                          style={{ ...provided.draggableProps.style }}
-                        >
-                          <span className="drag-handle">⠿</span>
-                          <span className="addr-text">
-                            {index === 0 ? 
-                                <span className="badge depot">START</span> : 
-                                <span className="badge num">{index}</span>
-                            }
-                            {addr}
-                          </span>
-                          <button 
-                            className="delete-btn"
-                            onClick={() => removeAddress(index)}
-                            title="削除"
-                          >×</button>
-                        </li>
-                      )}
-                    </Draggable>
-                  ))}
-                  {provided.placeholder}
-                </ul>
-              )}
-            </Droppable>
-          </DragDropContext>
-        </div>
-
-        {/* 結果・ログエリア */}
-        {(statusLog !== "準備完了" || resultRoutes.length > 0) && (
-            <>
-                {statusLog && <div className="status-log">{statusLog}</div>}
-                
-                <div className="results">
-                    {resultRoutes.map((route, i) => (
-                    <div
-                        key={i}
-                        className="vehicle-card"
-                        style={{ borderLeft: `4px solid ${colors[i % colors.length]}` }}
-                    >
-                        <div className="vehicle-header" style={{ color: colors[i % colors.length] }}>
-                            <span>車両 {route.vehicle_id + 1}</span>
-                            <span>{Math.round(route.duration_seconds / 60)} 分</span>
-                        </div>
-                        <details>
-                        <summary style={{cursor:'pointer', fontSize:'0.85rem', color:'#64748b'}}>ルート詳細を表示</summary>
-                        <ol className="route-steps">
-                            {route.addresses.map((addr, idx) => (
-                            <li key={idx}>{addr}</li>
-                            ))}
-                        </ol>
-                        </details>
-                    </div>
-                    ))}
-                </div>
-            </>
-        )}
-      </div>
-
-      {/* 3. 固定フッター（操作系） */}
-      <div className="sidebar-footer">
         <div className="slider-container">
             <span>車両台数: {vehicles}</span>
             <input
@@ -166,9 +77,112 @@ export const Sidebar: React.FC<Props> = ({
             />
         </div>
 
-        <button className="solve-btn" onClick={onSolve} disabled={isLoading || addresses.length < 2}>
-            {isLoading ? '計算中...' : 'ルートを最適化する'}
+       {/* 計算ボタン */}
+        <button 
+            className="solve-btn" 
+            onClick={onSolve} 
+            disabled={isLoading || addresses.length < 2}
+        >
+            {/* ★変更: ローディング中はテキストを変える */}
+            {isLoading ? '計算中...' : '最適ルートを計算'}
         </button>
+      </div>
+
+      {/* 3. Scrollable List & Results */}
+      <div className="sidebar-scroll-area">
+        <div className="section-title">
+           訪問先リスト ({addresses.length})
+        </div>
+        
+        <DragDropContext onDragEnd={onDragEnd}>
+        <Droppable droppableId="address-list">
+            {(provided) => (
+            <ul
+                className="address-list"
+                {...provided.droppableProps}
+                ref={provided.innerRef}
+            >
+                {addresses.length === 0 && (
+                    <div className="empty-state">
+                        地図をクリックするか、<br/>上の検索ボックスから追加してください
+                    </div>
+                )}
+                {addresses.map((addr, index) => (
+                <Draggable key={`${addr}-${index}`} draggableId={`${addr}-${index}`} index={index}>
+                    {(provided, snapshot) => (
+                    <li
+                        ref={provided.innerRef}
+                        {...provided.draggableProps}
+                        {...provided.dragHandleProps}
+                        className={`address-item ${index === 0 ? "depot" : ""}`}
+                        style={{ ...provided.draggableProps.style, opacity: snapshot.isDragging ? 0.8 : 1 }}
+                    >
+                        <span className="drag-handle">⠿</span>
+                        <span className="addr-text">{index===0 ? "[拠点] " : ""}{addr}</span>
+                        <button 
+                        className="delete-btn"
+                        onClick={() => removeAddress(index)}
+                        >×</button>
+                    </li>
+                    )}
+                </Draggable>
+                ))}
+                {provided.placeholder}
+            </ul>
+            )}
+        </Droppable>
+        </DragDropContext>
+
+        {/* 結果表示エリア: ログ表示を削除 */}
+        {resultRoutes.length > 0 && (
+            <div className="results">
+                {resultRoutes.map((route, i) => (
+                <div
+                    key={i}
+                    className="vehicle-card"
+                    style={{ borderLeft: `4px solid ${colors[i % colors.length]}` }}
+                >
+                    <div style={{fontWeight:'bold', color: colors[i % colors.length], marginBottom:'5px'}}>
+                        車両 {route.vehicle_id + 1} ({Math.round(route.duration_seconds / 60)} 分)
+                    </div>
+                    <details open>
+                    <summary style={{cursor:'pointer', fontSize:'0.8rem', color:'#666'}}>ルート詳細</summary>
+                    <div style={{fontSize:'0.85rem', marginTop:'5px', paddingLeft:'10px', color:'#444'}}>
+                        {route.addresses.map((addr, idx) => {
+                            const isLast = idx === route.addresses.length - 1;
+                            const displayNum = isLast ? "0" : idx;
+                            const isDepot = idx === 0 || isLast;
+                            return (
+                                <div key={idx} style={{marginBottom:'4px', display:'flex', alignItems:'flex-start'}}>
+                                    <span 
+                                        style={{
+                                            display:'inline-block', 
+                                            width:'20px', 
+                                            textAlign:'center',
+                                            marginRight:'8px',
+                                            background: isDepot ? '#333' : '#eee',
+                                            color: isDepot ? '#fff' : '#555',
+                                            borderRadius:'4px',
+                                            fontSize:'0.75rem',
+                                            fontWeight:'bold',
+                                            flexShrink: 0
+                                        }}
+                                    >
+                                        {displayNum}
+                                    </span>
+                                    <span>
+                                        {addr}
+                                        {isLast && <span style={{fontSize:'0.75em', color:'#888', marginLeft:'5px'}}>(帰着)</span>}
+                                    </span>
+                                </div>
+                            );
+                        })}
+                    </div>
+                    </details>
+                </div>
+                ))}
+            </div>
+        )}
       </div>
     </div>
   );
