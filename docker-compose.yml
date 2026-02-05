@@ -28,3 +28,14 @@ services:
       - GOOGLE_MAPS_API_KEY=AIzaSyDuL1zwkQtEHks2h_sDu3FCABW6S83XEXc
     depends_on:
       - redis
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules # node_modulesは上書きしないための設定
+    environment:
+      - VITE_API_URL=http://localhost:8000
+    depends_on:
+      - api
