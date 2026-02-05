@@ -27,7 +27,7 @@ const NavBar = () => {
         top: 0, left: 0, right: 0,
         zIndex: 1000
     }}>
-      <div style={{ marginRight: '30px', fontWeight: 'bold', fontSize: '1.2rem' }}>MTSP App</div>
+      <div style={{ marginRight: '30px', fontWeight: 'bold', fontSize: '1.2rem' }}>RouteApp</div>
       <Link to="/" style={linkStyle('/')}>地図モード</Link>
       <Link to="/graph" style={linkStyle('/graph')}>グラフモード</Link>
     </nav>
